@@ -2550,6 +2550,11 @@
     }
     
 
+    function getLocalTodayColumn() {
+        const dayMap = [2, 3, 4, 5, 6, 7, 1]; // Sunday=2 ... Saturday=1, Friday=7
+        return dayMap[new Date().getDay()];
+    }
+
     function applyDataFromResponse(res, isBackground) {
         if (!res || !res.success) return;
 
@@ -2595,6 +2600,8 @@
         }
 
         dataStore = res;
+        // Use the device day so cached weekly data opens on today while offline
+        dataStore.today = getLocalTodayColumn();
 
         if (document.getElementById('monthVal')) {
             document.getElementById('monthVal').innerText = res.month || '---';
