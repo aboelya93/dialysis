@@ -3235,8 +3235,8 @@ function updateFormHbvNextDate() {
         let m = 0, f = 0, total = 0;
         // مراجعة جميع الصفوف الممكنة للمرضى (من 1 إلى 96)
         for (let i = 1; i <= 96; i++) {
-            if (!sourceSchedule[i]) continue;
-            let n = sourceSchedule[i][col]?.toString().trim();
+            if (!dataStore.schedule[i]) continue;
+            let n = dataStore.schedule[i][col]?.toString().trim();
             if (n && !DAYS_REF.includes(n)) {
                 total++;
                 let c = getContactInfo(n);
@@ -3267,7 +3267,7 @@ function updateFormHbvNextDate() {
         shifts.forEach(sh => {
             let hasPatients = false;
             for(let i=sh.main[0]; i<=sh.main[1]; i++) {
-                let n = sourceSchedule[i]?.[col]?.toString().trim();
+                let n = dataStore.schedule[i]?.[col]?.toString().trim();
                 if(n && !DAYS_REF.includes(n)) { hasPatients = true; break; }
             }
             if(!hasPatients) {
@@ -3334,8 +3334,8 @@ function updateFormHbvNextDate() {
 
             let mainList = []; let postList = [];
             const add = (i, isP) => {
-                if (!sourceSchedule[i]) return; 
-                let n = sourceSchedule[i]?.[col]?.toString().trim();
+                if (!dataStore.schedule[i]) return; 
+                let n = dataStore.schedule[i]?.[col]?.toString().trim();
                 if(n && !DAYS_REF.includes(n)) {
                     let obj = { n, isP, c: getContactInfo(n), clr: (dataStore.colors && dataStore.colors[i]) ? dataStore.colors[i][col] : "" };
                    if(isP) postList.push(obj); else mainList.push(obj);
@@ -5376,8 +5376,8 @@ function updateFormHbvNextDate() {
         ];
         let target = [];
         const add = (i) => { 
-            if(!sourceSchedule[i]) return;
-            let n = sourceSchedule[i]?.[col]?.toString().trim(); 
+            if(!dataStore.schedule[i]) return;
+            let n = dataStore.schedule[i]?.[col]?.toString().trim(); 
             if(n && !DAYS_REF.includes(n)) target.push({n, clr: (dataStore.colors && dataStore.colors[i]) ? dataStore.colors[i][col] : "" }); 
         };
         if(sIdx==='all') {
@@ -5469,8 +5469,8 @@ function updateFormHbvNextDate() {
         for (let sh of shifts) {
             let mainList = []; let postList = []; let found = false;
             const checkAndAdd = (i, isP) => {
-                if(!sourceSchedule[i]) return;
-                let n = sourceSchedule[i]?.[col]?.toString().trim();
+                if(!dataStore.schedule[i]) return;
+                let n = dataStore.schedule[i]?.[col]?.toString().trim();
                 if(n && !DAYS_REF.includes(n)) {
                     if(isP) postList.push(n); else mainList.push(n);
                     if(normalizePatientName(n) === targetNorm) found = true;
