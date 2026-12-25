@@ -1135,8 +1135,8 @@
                 </div>
                 <div class="row g-2 mb-2">
                     <div class="col-6">
-                        <label class="small fw-bold text-muted mb-1">العمر:</label>
-                        <input type="number" id="formPatientAge" class="form-control form-control-sm fw-bold">
+                        <label class="small fw-bold text-muted mb-1">العمر (تلقائي):</label>
+                        <input type="number" id="formPatientAge" class="form-control form-control-sm fw-bold" disabled>
                     </div>
                     <div class="col-6">
                         <label class="small fw-bold text-muted mb-1">الوزن:</label>
@@ -1199,8 +1199,8 @@
                         <input type="date" id="formPatientEntryDate" class="form-control form-control-sm fw-bold">
                     </div>
                     <div class="col-6">
-                        <label class="small fw-bold text-muted mb-1">عدد الغسلات (1-4):</label>
-                        <input type="number" id="formPatientWeeklySessions" class="form-control form-control-sm fw-bold" min="1" max="4" placeholder="1-4">
+                        <label class="small fw-bold text-muted mb-1">عدد الغسلات (تلقائي من الثابت):</label>
+                        <input type="number" id="formPatientWeeklySessions" class="form-control form-control-sm fw-bold" disabled>
                     </div>
                 </div>
                 <div class="border rounded p-2 mb-3 bg-light">
@@ -3235,8 +3235,8 @@ function updateFormHbvNextDate() {
         let m = 0, f = 0, total = 0;
         // مراجعة جميع الصفوف الممكنة للمرضى (من 1 إلى 96)
         for (let i = 1; i <= 96; i++) {
-            if (!dataStore.schedule[i]) continue;
-            let n = dataStore.schedule[i][col]?.toString().trim();
+            if (!sourceSchedule[i]) continue;
+            let n = sourceSchedule[i][col]?.toString().trim();
             if (n && !DAYS_REF.includes(n)) {
                 total++;
                 let c = getContactInfo(n);
@@ -3267,7 +3267,7 @@ function updateFormHbvNextDate() {
         shifts.forEach(sh => {
             let hasPatients = false;
             for(let i=sh.main[0]; i<=sh.main[1]; i++) {
-                let n = dataStore.schedule[i]?.[col]?.toString().trim();
+                let n = sourceSchedule[i]?.[col]?.toString().trim();
                 if(n && !DAYS_REF.includes(n)) { hasPatients = true; break; }
             }
             if(!hasPatients) {
@@ -3334,8 +3334,8 @@ function updateFormHbvNextDate() {
 
             let mainList = []; let postList = [];
             const add = (i, isP) => {
-                if (!dataStore.schedule[i]) return; 
-                let n = dataStore.schedule[i]?.[col]?.toString().trim();
+                if (!sourceSchedule[i]) return; 
+                let n = sourceSchedule[i]?.[col]?.toString().trim();
                 if(n && !DAYS_REF.includes(n)) {
                     let obj = { n, isP, c: getContactInfo(n), clr: (dataStore.colors && dataStore.colors[i]) ? dataStore.colors[i][col] : "" };
                    if(isP) postList.push(obj); else mainList.push(obj);
@@ -4661,6 +4661,7 @@ function updateFormHbvNextDate() {
             return;
         }
 
+        if ((slot.name || '') !== (newName || '') && normalizeColorHex(slot.color) === '#00ff00') slot.color = '#ffffff';
         slot.name = newName || '';
         shiftDayDirty = true;
         renderShiftDayEditPanelContent();
@@ -5375,8 +5376,8 @@ function updateFormHbvNextDate() {
         ];
         let target = [];
         const add = (i) => { 
-            if(!dataStore.schedule[i]) return;
-            let n = dataStore.schedule[i]?.[col]?.toString().trim(); 
+            if(!sourceSchedule[i]) return;
+            let n = sourceSchedule[i]?.[col]?.toString().trim(); 
             if(n && !DAYS_REF.includes(n)) target.push({n, clr: (dataStore.colors && dataStore.colors[i]) ? dataStore.colors[i][col] : "" }); 
         };
         if(sIdx==='all') {
@@ -5468,8 +5469,8 @@ function updateFormHbvNextDate() {
         for (let sh of shifts) {
             let mainList = []; let postList = []; let found = false;
             const checkAndAdd = (i, isP) => {
-                if(!dataStore.schedule[i]) return;
-                let n = dataStore.schedule[i]?.[col]?.toString().trim();
+                if(!sourceSchedule[i]) return;
+                let n = sourceSchedule[i]?.[col]?.toString().trim();
                 if(n && !DAYS_REF.includes(n)) {
                     if(isP) postList.push(n); else mainList.push(n);
                     if(normalizePatientName(n) === targetNorm) found = true;
@@ -5516,7 +5517,8 @@ function updateFormHbvNextDate() {
         if(!p) p = { "اسم المريض": fullName };
         const contact = (dataStore && dataStore.contacts) ? (dataStore.contacts[fullName] || dataStore.contacts[p["اسم المريض"]] || {}) : {};
         const personalNote = p["ملاحظات"] || contact.notes || "";
-        const scheduleData = getPatientSchedule(fullName);
+        const scheduleData = getPatientSchedule(fullName, dataStore.schedule);
+        const staticScheduleData = getPatientSchedule(fullName, dataStore.staticSchedule);
         const weekDates = getWeekDates(); 
         
         let prevDisabled = currentPatientIndex <= 0 ? 'disabled' : '';
@@ -5588,7 +5590,7 @@ function updateFormHbvNextDate() {
         
         // تم تقديم سطر تاريخ الدخول والغسلات فوق أرقام الموبايل
         const entryDateVal = p["تاريخ الدخول"] ? formatDateToArabicDDMMYYYY(p["تاريخ الدخول"]) : "---";
-        const sessionsVal = p["عدد الغسلات الأسبوعي"] ? toArabicDigits(p["عدد الغسلات الأسبوعي"]) : "---";
+        const sessionsVal = (p["عدد الغسلات الأسبوعي"] !== undefined && p["عدد الغسلات الأسبوعي"] !== null && p["عدد الغسلات الأسبوعي"] !== "") ? toArabicDigits(p["عدد الغسلات الأسبوعي"]) : "---";
         h += `<div class="detail-grid mb-2">
             <div class="detail-row"><span class="detail-label">تاريخ الدخول</span><span class="detail-value">${entryDateVal}</span></div>
             <div class="detail-row"><span class="detail-label">الغسلات الأسبوعية</span><span class="detail-value">${sessionsVal}</span></div>
@@ -5615,26 +5617,24 @@ function updateFormHbvNextDate() {
             </div>
         </div>`;
 
-        h += `<div class="mt-4"><b class="small text-muted d-block mb-1 text-center"><i class="fas fa-calendar-check ms-1"></i> مواعيد الغسل للاسبوع الحالي</b>`;
-        if(scheduleData.length > 0) { 
-            h += `<table class="sch-table"><thead><tr><th>اليوم والتاريخ</th><th>الشفت</th></tr></thead><tbody>`;
-            scheduleData.forEach(s => { 
-                let dayIdx = DAYS_REF.indexOf(s.day); let dayWithDate = s.day;
-                if(dayIdx !== -1 && weekDates[dayIdx]) {
-                    let parts = weekDates[dayIdx].split('/');
-                    let p1 = toArabicDigits(parts[0]); let p2 = toArabicDigits(parts[1]);
-                    dayWithDate = `${s.day} (${p2} / ${p1})`;
-                }
-                h += `<tr><td>${dayWithDate}</td><td>${s.shift}</td></tr>`; 
-            }); 
+        h += `<div class="mt-4"><b class="small text-muted d-block mb-1 text-center"><i class="fas fa-calendar-check ms-1"></i> مواعيد الغسل</b>`;
+        const maxSessions = Math.max(scheduleData.length, staticScheduleData.length);
+        if(maxSessions > 0) {
+            const sessionCell = (s, different) => s ? `<td style="${different ? 'box-shadow: inset 0 0 0 2px #f59e0b;' : ''}"><div class="fw-bold">${s.day}</div><div class="small text-primary fw-bold">الشفت ${s.shift}</div></td>` : '<td>—</td>';
+            h += `<table class="sch-table"><thead><tr><th>الحالي</th><th>الثابت</th></tr></thead><tbody>`;
+            for(let i = 0; i < maxSessions; i++) {
+                const cur = scheduleData[i], sta = staticScheduleData[i];
+                const different = !cur || !sta || cur.day !== sta.day || cur.shift !== sta.shift;
+                h += `<tr>${sessionCell(cur, different)}${sessionCell(sta, false)}</tr>`;
+            }
             h += `</tbody></table>`;
         } else { h += `<div class="small text-muted p-2 text-center">لا توجد مواعيد مسجلة</div>`; }
         document.getElementById('pDetailArea').innerHTML = h;
         document.getElementById('pDetailArea').style.display = 'block'; document.getElementById('pSearchArea').style.display = 'none';
     }
 
-    function getPatientSchedule(patientName) {
-        let scheduleFound = []; if(!dataStore || !dataStore.schedule) return scheduleFound;
+    function getPatientSchedule(patientName, sourceSchedule) {
+        let scheduleFound = []; if(!sourceSchedule) return scheduleFound;
         const shiftLabels = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس"];
         const ranges = [
             [1, 16, 81, 82, 83, 84],
@@ -5648,11 +5648,11 @@ function updateFormHbvNextDate() {
                 let r = ranges[sIdx]; 
                 let match = false; 
                 for (let i = r[0]; i <= r[1]; i++) { 
-                    const cellVal = dataStore.schedule[i] && dataStore.schedule[i][col];
+                    const cellVal = sourceSchedule[i] && sourceSchedule[i][col];
                     if(cellVal && namesMatch(cellVal.toString(), patientName)) match = true; 
                 } 
                 for (let pi = 2; pi <= 5; pi++) {
-                    if(r[pi] && dataStore.schedule[r[pi]]?.[col] && namesMatch(dataStore.schedule[r[pi]][col].toString(), patientName)) match = true;
+                    if(r[pi] && sourceSchedule[r[pi]]?.[col] && namesMatch(sourceSchedule[r[pi]][col].toString(), patientName)) match = true;
                 }
                 if(match) scheduleFound.push({ day: DAYS_REF[col-1], shift: shiftLabels[sIdx] }); 
             } 
